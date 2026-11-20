@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Dataset & Models
+01_raw_images/
+02_dataset_yolo/images/
+02_dataset_yolo/labels/
+*.zip
+*.pt
+*.onnx
+*.tflite
+*.engine
+
+# Training outputs
+04_training_and_export/runs/
+*.csv
+*.png
+*.jpg
+wandb/
+
+# PlatformIO
+05_esp32s3_firmware/.pio/
+05_esp32s3_firmware/lib/
+05_esp32s3_firmware/.vscode/
+05_esp32s3_firmware/*.bin
+05_esp32s3_firmware/*.elf
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Exclude generated model_data.h (too large)
+# 05_esp32s3_firmware/include/model_data.h
+
+# Keep YAML configs
+!*.yaml
+!*.yml
