@@ -1,21 +1,21 @@
-# Danh mục Linh kiện Phần cứng & Sơ đồ Đấu nối (Dự án KHKT)
+# Hardware Bill of Materials & Wiring
 
-## 1. Linh kiện Bắt buộc
+## 1. Required Components
 
-| STT | Linh kiện | Thông số kỹ thuật | Ghi chú |
+| # | Component | Specification | Notes |
 |---|---|---|---|
-| 1 | **ESP32-S3-DevKitC-1** (hoặc `ESP32-S3-CAM`) | **Bắt buộc có 8 MB OPI PSRAM** | ESP32 thường / ESP32-C3 không đủ RAM cho Tensor Arena 2.5 MB |
-| 2 | **Camera OV2640** | RGB565, QVGA (`320×240`) | Tích hợp sẵn trên bo ESP32-S3-CAM |
-| 3 | **Động cơ Servo** | `SG90` (mẫu nhẹ) hoặc `MG996R` (cần gạt lớn) | Điều khiển PWM 50 Hz qua `GPIO 2` |
-| 4 | **Nguồn rời 5V / 2A** | Cấp riêng cho Servo | Tránh sụt áp làm ESP32-S3 tự khởi động lại |
-| 5 | **LED chỉ thị + Điện trở 330 Ω** | LED 5 mm | Nối qua `GPIO 4` |
-| 6 | **Tụ điện 1000 µF / 16V** | Lọc nhiễu nguồn Servo | Hàn song song vào đường 5V – GND của Servo |
+| 1 | **ESP32-S3-DevKitC-1** (or `ESP32-S3-CAM`) | **8 MB OPI PSRAM required** | Standard ESP32 / ESP32-C3 lack sufficient PSRAM for the 2.5 MB TFLite arena |
+| 2 | **OV2640 Camera Module** | RGB565, QVGA (`320x240`) | Built-in on ESP32-S3-CAM boards |
+| 3 | **Servo Motor** | `SG90` (light samples) or `MG996R` (gate/chute) | 50 Hz PWM on `GPIO 2` |
+| 4 | **External 5V / 2A PSU** | Dedicated servo rail | Prevents voltage brownout resets on the MCU |
+| 5 | **Status LED + 330 Ohm Resistor** | Standard 5 mm LED | Connected to `GPIO 4` |
+| 6 | **1000 uF / 16V Capacitor** | Decoupling across servo 5V/GND | Absorbs current spikes during actuation |
 
 ---
 
-## 2. Bảng Chân GPIO (`firmware/include/board_pins.h`)
+## 2. GPIO Pin Mapping (`firmware/include/board_pins.h`)
 
-| Tín hiệu | GPIO | Tín hiệu | GPIO |
+| Signal | GPIO | Signal | GPIO |
 |---|---|---|---|
 | `XCLK` | `10` | `D0` (Y2) | `15` |
 | `SIOD` (SDA) | `40` | `D1` (Y3) | `17` |
@@ -28,19 +28,18 @@
 
 ---
 
-## 3. Sơ đồ Đấu nối Nguồn & Tín hiệu
+## 3. Power & Signal Wiring
 
 ```
-Nguồn 5V/2A (+) ──┬──────────────────────────► Servo VCC
-                  ├── [Tụ 1000µF] ───┐
-                  └──────────────────|───────► ESP32-S3 5V (nếu không cấp qua USB)
-Nguồn 5V/2A (-) ──┴──────────────────┴───────► GND chung (ESP32-S3 GND + Servo GND)
+5V / 2A PSU (+) ──┬──────────────────────────► Servo VCC
+                  ├── [1000uF Cap] ──┐
+                  └──────────────────|───────► ESP32-S3 5V (if not USB-powered)
+5V / 2A PSU (-) ──┴──────────────────┴───────► Common GND (ESP32-S3 GND + Servo GND)
 
-ESP32-S3 GPIO 2  ────────────────────────────► Tín hiệu PWM Servo
-ESP32-S3 GPIO 4  ──► 330 Ω ──► LED (+) ──────► GND
+ESP32-S3 GPIO 2  ────────────────────────────► Servo PWM Signal
+ESP32-S3 GPIO 4  ──► 330 Ohm ──► LED (+) ────► GND
 ```
 
-### Lưu ý kỹ thuật khi lắp ráp mô hình KHKT
-- **Tuyệt đối không** lấy nguồn từ chân 3.3V hoặc chân 5V của ESP32-S3 để nuôi trực tiếp Servo.
-- Luôn nối **chung GND** giữa mạch ESP32-S3 và bộ nguồn 5V cấp cho Servo.
-- Khi nạp code qua PlatformIO, kiểm tra cấu hình `board_build.memory_type = qio_opi` phù hợp với loại Flash/PSRAM trên bo mạch thực tế.
+- **Do not** power the servo from the ESP32-S3 3.3V or onboard 5V pin.
+- Always share a **common GND** between the external 5V supply and the ESP32-S3.
+- Verify `board_build.memory_type = qio_opi` in `firmware/platformio.ini` matches your board's Flash/PSRAM variant.

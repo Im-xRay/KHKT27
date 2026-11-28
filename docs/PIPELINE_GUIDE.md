@@ -1,18 +1,18 @@
-# Hướng dẫn Quy trình Thực hiện (Pipeline Guide)
+# End-to-End Pipeline Guide
 
-Toàn bộ các bước từ thu thập ảnh đến xuất file cho vi điều khiển đều chạy qua CLI thống nhất: `python -m agrisort <command>`.
+All stages run through a single unified CLI on a standard PC: `python -m agrisort <command>`.
 
 ---
 
-## 1. Thu thập Ảnh thô
+## 1. Collect Raw Images
 
-Tải ảnh theo danh sách 15 lớp và từ khóa cấu hình trong `configs/classes.yaml`:
+Downloads images for all 15 classes using the search queries in `configs/classes.yaml`:
 
 ```bash
 python -m agrisort collect --out data/raw --engine bing --min-side 120
 ```
 
-Có thể thu thập bổ sung riêng một số lớp hoặc đổi sang Google:
+Target specific classes or switch to Google:
 
 ```bash
 python -m agrisort collect --engine google --classes durian_ripe disease_anthracnose
@@ -20,9 +20,9 @@ python -m agrisort collect --engine google --classes durian_ripe disease_anthrac
 
 ---
 
-## 2. Làm sạch & Khử trùng lặp
+## 2. Clean & Deduplicate
 
-Loại bỏ file hỏng hoặc kích thước nhỏ hơn `80px`, chuyển 100% ảnh về định dạng RGB JPEG và lọc trùng bằng perceptual hash:
+Removes corrupt files and images smaller than `80px`, converts all valid images to 3-channel RGB JPEG, and removes perceptual-hash duplicates:
 
 ```bash
 python -m agrisort clean --raw-dir data/raw --min-side 80
@@ -30,17 +30,17 @@ python -m agrisort clean --raw-dir data/raw --min-side 80
 
 ---
 
-## 3. Gán nhãn Tự động, Chia Tập & Tăng cường Dữ liệu
+## 3. Auto-Label, Split & Augment
 
-Chia tập `train`/`val` (mặc định 80/20) **trước khi** augment để chống rò rỉ dữ liệu, tạo bounding box bằng ngưỡng Otsu, resize `192×192` và sinh 4 biến thể cho mỗi ảnh:
+Splits each class **before** augmentation (80/20 by default) to prevent data leakage, estimates bounding boxes using Otsu thresholding, resizes to `192x192`, and applies 4x augmentation:
 
 ```bash
 python -m agrisort label --raw-dir data/raw --out-dir data/processed --train-ratio 0.8
 ```
 
-> **Ghi chú thực nghiệm:** Phương pháp Otsu phù hợp khi vật thể nằm trên nền đơn giản. Để đạt độ chính xác cao hơn khi đưa vào mô hình băng tải KHKT, nên hiệu chỉnh lại nhãn bằng LabelImg hoặc Roboflow trước khi huấn luyện.
+> **Note:** Otsu contour auto-labeling works best on clean single-object backgrounds. For cluttered conveyor environments, refine labels with LabelImg or Roboflow before training.
 
-Xuất biểu đồ phân bố và lưới ảnh minh họa:
+Generate class distribution plots and sample grids:
 
 ```bash
 python -m agrisort visualize --dataset data/processed --out-dir outputs/visualizations
@@ -48,25 +48,25 @@ python -m agrisort visualize --dataset data/processed --out-dir outputs/visualiz
 
 ---
 
-## 4. Huấn luyện Mô hình YOLOv8n
+## 4. Train YOLOv8n
 
-Sử dụng cấu hình mặc định trong `configs/train.yaml`:
+Uses defaults from `configs/train.yaml` (`--device auto` uses GPU if available, otherwise CPU):
 
 ```bash
 python -m agrisort train --data data/processed/dataset.yaml --epochs 80 --device auto
 ```
 
-Hoặc chạy thử nghiệm nhanh trên bộ dữ liệu mẫu đi kèm:
+Quick smoke test on the included sample dataset:
 
 ```bash
-python -m agrisort train --data data/sample_yolo/dataset.yaml --epochs 5 --device cpu
+python -m agrisort train --data data/sample_yolo/dataset.yaml --epochs 5 --device auto
 ```
 
 ---
 
-## 5. Lượng tử hóa INT8 TFLite & Sinh Header C++
+## 5. Export INT8 TFLite & Generate C++ Header
 
-Chuyển đổi mô hình `.pt` (hoặc `--saved-model`) sang TFLite INT8 và tự động cập nhật `firmware/include/model_data.h`:
+Exports PyTorch `.pt` (or `--saved-model`) to full-integer INT8 `.tflite` and regenerates `firmware/include/model_data.h`:
 
 ```bash
 python -m agrisort export \
@@ -76,7 +76,7 @@ python -m agrisort export \
   --out-header firmware/include/model_data.h
 ```
 
-Nếu chỉ cần sinh lại `model_data.h` từ file `.tflite` có sẵn:
+Regenerate `model_data.h` alone from an existing `.tflite` file:
 
 ```bash
 python -m agrisort header \
@@ -86,7 +86,7 @@ python -m agrisort header \
 
 ---
 
-## 6. Nạp Firmware lên ESP32-S3
+## 6. Flash ESP32-S3 Firmware
 
 ```bash
 cd firmware
