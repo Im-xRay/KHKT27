@@ -1,6 +1,0 @@
-icrawler
-opencv-python
-pillow
-numpy
-imagehash
-duckduckgo-search

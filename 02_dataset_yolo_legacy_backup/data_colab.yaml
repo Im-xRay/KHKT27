@@ -1,6 +1,0 @@
-path: /content/dataset
-train: images/train
-val: images/val
-
-nc: 15
-names: ['xoai_xanh', 'xoai_chin', 'thanh_long_xanh', 'thanh_long_chin', 'sau_rieng_chin', 'ca_chua_xanh', 'ca_chua_chin', 'benh_than_thu', 'benh_dom_rong', 'benh_nam_hong', 'benh_suong_mai', 'oi_xanh', 'oi_chin', 'chuoi_xanh', 'chuoi_chin']

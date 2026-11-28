@@ -2,57 +2,37 @@
 __pycache__/
 *.py[cod]
 *$py.class
-*.so
-.Python
-env/
+.venv/
 venv/
+env/
 *.egg-info/
 dist/
 build/
 
-# Jupyter
+# Notebooks & caches
 .ipynb_checkpoints/
-*.ipynb
+.pytest_cache/
+.ruff_cache/
 
-# Dataset & Models
-01_raw_images/
-02_dataset_yolo/images/
-02_dataset_yolo/labels/
+# Raw scraped / full datasets (sample dataset is tracked)
+data/raw/
+data/processed/
+runs/
+outputs/
 *.zip
-*.pt
+*.npy
 *.onnx
-*.tflite
 *.engine
 
-# Training outputs
-04_training_and_export/runs/
-*.csv
-*.png
-*.jpg
-wandb/
+# PlatformIO build artifacts
+firmware/.pio/
+firmware/.vscode/
+firmware/*.bin
+firmware/*.elf
 
-# PlatformIO
-05_esp32s3_firmware/.pio/
-05_esp32s3_firmware/lib/
-05_esp32s3_firmware/.vscode/
-05_esp32s3_firmware/*.bin
-05_esp32s3_firmware/*.elf
-
-# IDE
+# IDE & OS
 .vscode/
 .idea/
-*.swp
-*.swo
-*~
-
-# OS
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# Exclude generated model_data.h (too large)
-# 05_esp32s3_firmware/include/model_data.h
-
-# Keep YAML configs
-!*.yaml
-!*.yml

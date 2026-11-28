@@ -1,0 +1,21 @@
+path: data/sample_yolo
+train: images/train
+val: images/val
+
+nc: 15
+names:
+  - mango_unripe
+  - mango_ripe
+  - dragonfruit_unripe
+  - dragonfruit_ripe
+  - durian_ripe
+  - tomato_unripe
+  - tomato_ripe
+  - disease_anthracnose
+  - disease_algal_spot
+  - disease_pink_fungus
+  - disease_powdery_mildew
+  - guava_unripe
+  - guava_ripe
+  - banana_unripe
+  - banana_ripe

@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 pickhkt Project Contributors
+Copyright (c) 2026 KHKT-PhanLoaiNongSan-ESP32S3 Contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,29 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-## Third-Party Licenses
-
-This project uses the following open-source libraries:
-
-- **YOLOv8** (Ultralytics) - AGPL-3.0 License
-  https://github.com/ultralytics/ultralytics
-
-- **TensorFlow Lite** (Google) - Apache 2.0 License
-  https://www.tensorflow.org/lite
-
-- **ESP32 Arduino Core** (Espressif) - LGPL-2.1 License
-  https://github.com/espressif/arduino-esp32
-
-- **ESP32-Camera Library** (Espressif) - Apache 2.0 License
-  https://github.com/espressif/esp32-camera
-
-- **OpenCV** - Apache 2.0 License
-  https://opencv.org
-
-- **icrawler** - MIT License
-  https://github.com/hellock/icrawler
-
-Please refer to each library's repository for full license terms.

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "khkt-agrisort-esp32s3"
+version = "1.0.0"
+description = "Du an KHKT: He thong AI thi giac phan loai do chin va nhan dien benh nong san tren ESP32-S3"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.24.0",
+    "opencv-python>=4.8.0",
+    "pillow>=10.0.0",
+    "pyyaml>=6.0",
+    "matplotlib>=3.7.0",
+    "imagehash>=4.3.1",
+    "icrawler>=0.6.7",
+]
+
+[project.optional-dependencies]
+train = [
+    "ultralytics>=8.0.0",
+    "torch>=2.0.0",
+    "torchvision>=0.15.0",
+    "tensorflow>=2.13.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

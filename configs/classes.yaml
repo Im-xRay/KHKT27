@@ -1,0 +1,95 @@
+# Single source of truth for class taxonomy, sorting bins, and scraper queries.
+# Class IDs 0..14 match the pretrained YOLOv8n INT8 weights.
+
+image_size: 192
+
+bins:
+  unripe:
+    servo_angle: 45
+    description: "Unripe / early-stage produce"
+    color_bgr: [0, 200, 255]
+  ripe:
+    servo_angle: 90
+    description: "Market-ready ripe produce"
+    color_bgr: [0, 220, 80]
+  diseased:
+    servo_angle: 135
+    description: "Diseased / defective produce"
+    color_bgr: [0, 0, 255]
+
+classes:
+  - id: 0
+    name: mango_unripe
+    bin: unripe
+    target_count: 70
+    queries: ["green mango fruit", "unripe green mango", "raw green mango"]
+  - id: 1
+    name: mango_ripe
+    bin: ripe
+    target_count: 70
+    queries: ["ripe yellow mango", "mature mango fruit", "fresh yellow mango"]
+  - id: 2
+    name: dragonfruit_unripe
+    bin: unripe
+    target_count: 65
+    queries: ["unripe green dragon fruit", "green pitaya fruit"]
+  - id: 3
+    name: dragonfruit_ripe
+    bin: ripe
+    target_count: 70
+    queries: ["ripe red dragon fruit", "red pitaya fruit harvest"]
+  - id: 4
+    name: durian_ripe
+    bin: ripe
+    target_count: 60
+    queries: ["ripe durian fruit", "durian yellow flesh open"]
+  - id: 5
+    name: tomato_unripe
+    bin: unripe
+    target_count: 65
+    queries: ["green unripe tomato", "unripe green tomatoes"]
+  - id: 6
+    name: tomato_ripe
+    bin: ripe
+    target_count: 70
+    queries: ["ripe red tomato", "fresh red tomato fruit"]
+  - id: 7
+    name: disease_anthracnose
+    bin: diseased
+    target_count: 60
+    queries: ["anthracnose fruit disease", "colletotrichum fruit lesion"]
+  - id: 8
+    name: disease_algal_spot
+    bin: diseased
+    target_count: 55
+    queries: ["algal leaf spot disease", "cephaleuros virescens plant"]
+  - id: 9
+    name: disease_pink_fungus
+    bin: diseased
+    target_count: 55
+    queries: ["pink disease plant fungus", "corticium salmonicolor"]
+  - id: 10
+    name: disease_powdery_mildew
+    bin: diseased
+    target_count: 60
+    queries: ["powdery mildew plant leaf", "white mildew plant disease"]
+  - id: 11
+    name: guava_unripe
+    bin: unripe
+    target_count: 65
+    queries: ["green unripe guava", "raw green guava fruit"]
+  - id: 12
+    name: guava_ripe
+    bin: ripe
+    target_count: 65
+    queries: ["ripe yellow guava", "mature guava fruit"]
+  - id: 13
+    name: banana_unripe
+    bin: unripe
+    target_count: 65
+    queries: ["green unripe banana", "unripe green bananas"]
+  - id: 14
+    name: banana_ripe
+    bin: ripe
+    target_count: 70
+    queries: ["ripe yellow banana", "fresh yellow bananas"]

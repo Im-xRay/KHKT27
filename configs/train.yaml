@@ -1,0 +1,25 @@
+# Training and quantization defaults for KHKT-PhanLoaiNongSan-ESP32S3
+
+model:
+  base_weights: "yolov8n.pt"
+  imgsz: 192
+  conf_threshold: 0.35
+  iou_threshold: 0.50
+
+train:
+  epochs: 80
+  batch: 32
+  patience: 20
+  optimizer: "AdamW"
+  lr0: 0.001
+  lrf: 0.01
+  weight_decay: 0.0005
+  cos_lr: true
+  close_mosaic: 10
+  workers: 4
+  device: "auto"  # "auto" selects GPU if available, otherwise CPU
+
+quantization:
+  representative_samples: 100
+  input_dtype: "int8"
+  output_dtype: "int8"
