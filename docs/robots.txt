@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://im-xray.github.io/KHKT27/sitemap.xml

@@ -1,10 +1,11 @@
 <div align="center">
 
-# KHKT-PhanLoaiNongSan-ESP32S3
+# KHKT27: TinyML Computer Vision on ESP32-S3 with YOLOv8n INT8
 
-**Edge-AI Agricultural Produce Ripeness & Disease Sorting System on ESP32-S3**
+**Zero-Cloud Edge-AI Agricultural Produce Ripeness & Disease Sorting System**  
+*Built for Vietnam National Science & Engineering Fair 2027 (**ViSEF 2027**) — Targeting **Regeneron ISEF***
 
-**English** | [Tiếng Việt](README.vi.md)
+**English** | [Tiếng Việt](README.vi.md) | [Project Site (GitHub Pages)](https://im-xray.github.io/KHKT27/) | [Cite (CITATION.cff)](CITATION.cff)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Hardware: ESP32-S3](https://img.shields.io/badge/Hardware-ESP32--S3%20OPI%20PSRAM-green.svg)](docs/HARDWARE_BOM.md)
@@ -15,17 +16,18 @@
 
 ---
 
-## 1. Overview
+## 1. Overview & Engineering Goal
 
-Manual post-harvest sorting is labor-intensive and inconsistent. This project implements a standalone **Edge-AI computer vision sorting system** designed for both academic R&D (Vietnam Science & Engineering Fair — KHKT) and practical small-scale agricultural automation:
+Manual post-harvest sorting is labor-intensive and inconsistent. **KHKT27** (`Im-xRay/KHKT27`) is an open-source **TinyML computer vision** research project (Vietnam Science & Engineering Fair — **ViSEF 2027**, aiming for **Regeneron ISEF** in Embedded Systems / Robotics & Intelligent Machines) that executes full-integer **INT8 quantized YOLOv8n (`192×192` RGB)** natively on an **ESP32-S3** microcontroller with zero cloud or host PC dependency during operation:
 
-- **15-Class Detection (`192×192` RGB):** Identifies ripeness stages across 5 tropical fruits (mango, dragon fruit, durian, tomato, guava, banana) and 4 common plant diseases using `YOLOv8n`.
-- **Full-Integer INT8 Quantization:** Converts the trained detector to a `~3.3 MB` TensorFlow Lite flatbuffer running directly in the **ESP32-S3** 8 MB OPI PSRAM—no cloud or host PC required during operation.
-- **3-Bin Servo Actuation:** Routes produce automatically into **Unripe (45°)**, **Ripe (90°)**, and **Diseased (135°)** chutes.
+- **15-Class Edge Object Detection (`192×192` RGB):** Identifies ripeness stages across 6 tropical fruits (mango, dragon fruit, durian, tomato, guava, banana) and 4 common plant diseases using `YOLOv8n`.
+- **Full-Integer INT8 Quantization (`TFLITE_BUILTINS_INT8`):** Compresses the trained PyTorch checkpoint (`6.17 MiB` / `6,464,547` bytes) to a `3.20 MiB` (`3,356,200` bytes) TensorFlow Lite flatbuffer (`models/yolov8n_agri_192_int8.tflite`) compiled into `firmware/include/model_data.h`.
+- **ESP32-S3 OPI PSRAM & ESP-NN Execution:** Allocates a `2560 KB` (`2,621,440` bytes) tensor arena directly in 8 MB Octal SPI (OPI) PSRAM via `heap_caps_malloc(..., MALLOC_CAP_SPIRAM)` with `qio_opi`, `-DESP_NN` SIMD acceleration, and a pruned `MicroMutableOpResolver<12>`.
+- **3-Bin Servo Actuation:** Runs on-device Greedy IoU Non-Maximum Suppression (NMS) and routes produce automatically into **Unripe (45°)**, **Ripe (90°)**, and **Diseased (135°)** chutes.
 
 ---
 
-## 2. System Architecture
+## 2. System Architecture & Engineering Highlights
 
 ```
 +---------------------------+     +---------------------------+     +---------------------------+
@@ -39,10 +41,14 @@ Manual post-harvest sorting is labor-intensive and inconsistent. This project im
                                                                    Servo Sorting Chute (45/90/135°)
 ```
 
-### Engineering Highlights
+### Key Technical Innovations
 - **Single-Source YAML Configuration ([`configs/classes.yaml`](configs/classes.yaml)):** Centralizes all 15 classes, sorting bins, servo angles, and data-collection queries.
-- **Leakage-Free Dataset Split ([`labeler.py`](src/agrisort/data/labeler.py)):** Splits raw images into `train`/`val` *before* 4× data augmentation.
-- **Modular C++ Firmware ([`firmware/`](firmware/)):** Clean separation across camera capture/resize, PSRAM-backed TFLite Micro INT8 inference + NMS, GPIO pin mapping, and servo actuation.
+- **Leakage-Free Dataset Split ([`labeler.py`](src/agrisort/data/labeler.py)):** Splits raw images into `train`/`val` *before* 4× data augmentation, with bounding boxes bootstrapped via Otsu thresholding so validation metrics reflect real generalization.
+- **Representative Dataset INT8 Calibration ([`tflite_int8.py`](src/agrisort/export/tflite_int8.py)):** Forces both `inference_input_type` and `inference_output_type` to `tf.int8` using `[0, 1]` normalized RGB calibration frames.
+- **Modular C++ Firmware & Pruned TFLite Micro ([`firmware/`](firmware/)):** Separates OV2640 RGB888 capture ([`camera_driver.h`](firmware/include/camera_driver.h)), `MALLOC_CAP_SPIRAM` tensor arena + `MicroMutableOpResolver<12>` + layout-agnostic `[1, 4+C, N]` / `[1, N, 4+C]` INT8 output decoding & on-device NMS ([`yolo_detector.h`](firmware/include/yolo_detector.h)), GPIO pin mapping ([`board_pins.h`](firmware/include/board_pins.h)), and servo actuation ([`sorting_rules.h`](firmware/include/sorting_rules.h)).
+
+> [!NOTE]
+> **Development Status:** Software pipeline, INT8 model quantization, and PlatformIO C++ firmware are implemented; hardware-in-the-loop latency (`out_ms`), PSRAM `arena_used_bytes`, and FP32-vs-INT8 validation ablation benchmarks are currently under active testing for ViSEF 2027.
 
 ---
 

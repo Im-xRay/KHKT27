@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KHKT27 — ESP32-S3 YOLOv8n INT8 TinyML Computer Vision (ViSEF 2027 / Regeneron ISEF)</title>
+  <meta name="description" content="KHKT27 (Im-xRay/KHKT27): Standalone TinyML computer vision running full-integer INT8 YOLOv8n (192x192, 3.20 MiB) natively on ESP32-S3 8MB OPI PSRAM with TFLite Micro, ESP-NN, and on-device NMS. Built for ViSEF 2027 aiming for Regeneron ISEF." />
+  <meta name="keywords" content="KHKT27, ESP32-S3 YOLOv8, TinyML computer vision, ViSEF 2027, Regeneron ISEF, TFLite Micro INT8, ESP-NN, OPI PSRAM, MALLOC_CAP_SPIRAM, MicroMutableOpResolver" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://im-xray.github.io/KHKT27/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="KHKT27: TinyML Computer Vision on ESP32-S3 with YOLOv8n INT8" />
+  <meta property="og:description" content="Zero-cloud Edge-AI agricultural ripeness and disease sorting system running full-integer INT8 YOLOv8n on ESP32-S3 OPI PSRAM (ViSEF 2027 / Regeneron ISEF)." />
+  <meta property="og:url" content="https://im-xray.github.io/KHKT27/" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "KHKT27 - ESP32-S3 YOLOv8n INT8 TinyML Computer Vision",
+        "alternateName": ["KHKT27", "KHKT-PhanLoaiNongSan-ESP32S3", "AgriSort ESP32-S3"],
+        "codeRepository": "https://github.com/Im-xRay/KHKT27",
+        "url": "https://im-xray.github.io/KHKT27/",
+        "programmingLanguage": ["C++", "Python"],
+        "runtimePlatform": "ESP32-S3 (8MB OPI PSRAM) / TensorFlow Lite Micro",
+        "license": "https://opensource.org/licenses/MIT",
+        "keywords": "KHKT27, ViSEF 2027, Regeneron ISEF, ESP32-S3 YOLOv8, TinyML computer vision, TFLite Micro INT8, ESP-NN, OPI PSRAM",
+        "description": "Engineering research project for Vietnam National Science & Engineering Fair 2027 (ViSEF 2027) aiming for Regeneron ISEF: standalone full-integer INT8 YOLOv8n (192x192, 3.20 MiB) running directly on ESP32-S3 OPI PSRAM for 15-class agricultural ripeness and disease sorting."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is KHKT27?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KHKT27 (Im-xRay/KHKT27) is an open-source TinyML computer vision project for ViSEF 2027 targeting Regeneron ISEF. It runs a 15-class full-integer INT8 quantized YOLOv8n (192x192 RGB, 3,356,200 bytes) object detector natively on an ESP32-S3 microcontroller with zero cloud dependency."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does KHKT27 fit YOLOv8n INT8 into ESP32-S3 memory?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KHKT27 locks QIO flash and Octal SPI (OPI) PSRAM (qio_opi) in PlatformIO with -DESP_NN SIMD acceleration, allocates a 2560 KB (2,621,440 bytes) tensor arena in external SPIRAM using heap_caps_malloc(kArenaBytes, MALLOC_CAP_SPIRAM), and prunes TensorFlow Lite Micro to 12 required operators via MicroMutableOpResolver<12>."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does KHKT27 prevent dataset leakage during training and quantization?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "In src/agrisort/data/labeler.py, raw images are split into train and validation sets before 4x data augmentation is applied, and representative INT8 calibration in src/agrisort/export/tflite_int8.py enforces tf.int8 input and output types using TFLITE_BUILTINS_INT8."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #121c2e;
+      --border: #22324d;
+      --text: #e6edf7;
+      --muted: #9fb0c7;
+      --accent: #38bdf8;
+      --green: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    main { max-width: 920px; margin: 0 auto; padding: 48px 20px 72px; }
+    h1, h2, h3 { line-height: 1.25; }
+    h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+    h2 { margin-top: 2.2rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; color: var(--accent); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .badge {
+      display: inline-block;
+      background: rgba(52, 211, 153, 0.12);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    .lead { color: var(--muted); font-size: 1.08rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    code {
+      background: #1a2740;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.92em;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+    .btn {
+      display: inline-block;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+    .btn-primary { background: var(--accent); color: #07111e; border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="badge">ViSEF 2027 &rarr; Regeneron ISEF Research Project</span>
+    <h1>KHKT27: TinyML Computer Vision on ESP32-S3 with YOLOv8n INT8</h1>
+    <p class="lead">
+      <strong>KHKT27</strong> (<code>Im-xRay/KHKT27</code>) is an open-source, zero-cloud <strong>Edge-AI computer vision</strong> pipeline running full-integer <strong>INT8 quantized YOLOv8n (192&times;192 RGB)</strong> natively on an <strong>ESP32-S3</strong> microcontroller for 15-class agricultural produce ripeness and disease sorting.
+    </p>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://github.com/Im-xRay/KHKT27">View Source on GitHub</a>
+      <a class="btn" href="PIPELINE_GUIDE.html">End-to-End Pipeline Guide</a>
+      <a class="btn" href="HARDWARE_BOM.html">Hardware BOM &amp; Wiring</a>
+      <a class="btn" href="HARDWARE_BOM.vi.html">Tài liệu Tiếng Việt</a>
+    </div>
+
+    <section class="card">
+      <h2>Executive Technical Summary</h2>
+      <p>
+        Rather than offloading camera frames to a cloud server or Raspberry Pi, KHKT27 compresses a 15-class <code>YOLOv8n</code> detector from <code>6.17 MiB</code> (<code>6,464,547</code> bytes PyTorch <code>.pt</code>) down to <code>3.20 MiB</code> (<code>3,356,200</code> bytes full-integer INT8 TFLite) and executes inference directly inside <strong>ESP32-S3 8 MB OPI PSRAM</strong> using <strong>TensorFlow Lite Micro</strong> and <strong>ESP-NN</strong> SIMD acceleration.
+      </p>
+      <table>
+        <thead>
+          <tr><th>Subsystem</th><th>Verified Implementation Detail</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Target MCU &amp; Memory</td><td><code>esp32-s3-devkitc-1</code> (240 MHz, Flash <code>qio</code>, PSRAM <code>opi</code> / <code>qio_opi</code>)</td></tr>
+          <tr><td>Quantization Pipeline</td><td><code>TFLITE_BUILTINS_INT8</code>, <code>tf.int8</code> I/O, <code>[0, 1]</code> RGB calibration (<code>tflite_int8.py</code>)</td></tr>
+          <tr><td>Model Footprint</td><td><code>3,356,200</code> bytes (<code>3.20 MiB</code>) compiled into <code>firmware/include/model_data.h</code></td></tr>
+          <tr><td>Tensor Arena Allocation</td><td><code>2560 KB</code> (<code>2,621,440</code> bytes) via <code>heap_caps_malloc(..., MALLOC_CAP_SPIRAM)</code></td></tr>
+          <tr><td>TFLM Op Pruning</td><td><code>MicroMutableOpResolver&lt;12&gt;</code> (12 exact YOLOv8n INT8 ops) + <code>-DESP_NN</code></td></tr>
+          <tr><td>Post-Processing &amp; Actuation</td><td>Layout-agnostic C++ INT8 decoder + on-device Greedy IoU NMS &rarr; 3-bin servo (<code>45&deg;/90&deg;/135&deg;</code>)</td></tr>
+          <tr><td>Dataset Integrity</td><td>Leakage-free <code>train/val</code> split prior to 4&times; augmentation (<code>labeler.py</code>)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Engineering FAQ (TinyML &amp; ESP32-S3)</h2>
+      <h3>Why allocate the tensor arena with <code>MALLOC_CAP_SPIRAM</code>?</h3>
+      <p>
+        ESP32-S3 internal SRAM (~512 KB) cannot hold YOLOv8n's multi-scale PANet feature maps. Pinning <code>kArenaBytes = 2560 * 1024</code> in 8 MB OPI PSRAM via <code>heap_caps_malloc</code> prevents <code>AllocateTensors()</code> failures while keeping <code>CONFIG_SPIRAM_CACHE_WORKAROUND</code> and <code>-DESP_NN</code> enabled in <code>firmware/platformio.ini</code>.
+      </p>
+
+      <h3>How does C++ handle exported YOLOv8 INT8 tensor shapes?</h3>
+      <p>
+        Depending on the export path, YOLOv8 outputs either <code>[1, 4+C, N]</code> or <code>[1, N, 4+C]</code>. In <code>firmware/include/yolo_detector.h</code>, <code>decodeOutput()</code> inspects runtime dimensions against <code>4 + kNumClasses</code>, dequantizes scores inline via <code>(data[idx] - zp) * scale</code>, and executes greedy NMS on-device.
+      </p>
+
+      <h3>Development &amp; Benchmarking Status</h3>
+      <p>
+        The Python CLI (<code>agrisort</code>), INT8 TFLite export, and PlatformIO C++ firmware are implemented. Hardware-in-the-loop latency (<code>out_ms</code>), exact <code>arena_used_bytes</code>, and FP32-vs-INT8 validation ablation benchmarks are actively being measured for <strong>ViSEF 2027</strong> and <strong>Regeneron ISEF</strong> documentation.
+      </p>
+    </section>
+  </main>
+</body>
+</html>
