@@ -2,7 +2,8 @@
 
 # KHKT27: Zero-Cloud YOLOv8n INT8 on ESP32-S3
 
-**Edge-AI Agricultural Ripeness & Disease Sorting System** · *ViSEF 2027 → Regeneron ISEF*
+**Edge-AI Agricultural Ripeness & Disease Sorting System** · *ViSEF 2027 → Regeneron ISEF*  
+*Author: **Lê Hải Thiên Phúc** ([Im-xRay](https://github.com/Im-xRay), born 2010) · Trường THPT Bà Rịa*
 
 [**English**](README.md) · [Tiếng Việt](README.vi.md) · [Live Project Site](https://im-xray.github.io/KHKT27/) · [Pipeline Guide](docs/PIPELINE_GUIDE.md) · [Hardware BOM](docs/HARDWARE_BOM.md)
 

@@ -4,8 +4,10 @@ title: "KHKT27: Zero-Cloud TinyML Computer Vision on ESP32-S3 with Full-Integer 
 abstract: "KHKT27 (Im-xRay/KHKT27) is an open-source Edge-AI and TinyML computer vision system developed for the Vietnam National Science and Engineering Fair 2027 (ViSEF 2027), aiming for Regeneron ISEF. It runs a 15-class full-integer INT8 quantized YOLOv8n (192x192 RGB, 3.20 MiB) object detector directly on an ESP32-S3 microcontroller using 8 MB OPI PSRAM (MALLOC_CAP_SPIRAM), ESP-NN SIMD acceleration, a pruned 12-operator TFLite Micro resolver, and on-device NMS for automated agricultural produce ripeness and disease sorting."
 type: software
 authors:
-  - name: "Im-xRay (KHKT27 Contributors)"
-    # Replace with full author name(s) and ORCID before Zenodo DOI / ISEF final submission
+  - family-names: "Lê"
+    given-names: "Hải Thiên Phúc"
+    alias: "Im-xRay"
+    affiliation: "Trường THPT Bà Rịa"
 repository-code: "https://github.com/Im-xRay/KHKT27"
 url: "https://im-xray.github.io/KHKT27/"
 license: MIT

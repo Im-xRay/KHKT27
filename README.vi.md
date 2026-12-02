@@ -2,7 +2,8 @@
 
 # KHKT27: YOLOv8n INT8 Không Cloud trên ESP32-S3
 
-**Hệ thống TinyML Phân loại Độ chín & Bệnh hại Nông sản tại Biên** · *ViSEF 2027 → Regeneron ISEF*
+**Hệ thống TinyML Phân loại Độ chín & Bệnh hại Nông sản tại Biên** · *ViSEF 2027 → Regeneron ISEF*  
+*Tác giả: **Lê Hải Thiên Phúc** ([Im-xRay](https://github.com/Im-xRay), sinh năm 2010) · Trường THPT Bà Rịa*
 
 [English](README.md) · **Tiếng Việt** · [Trang giới thiệu](https://im-xray.github.io/KHKT27/) · [Hướng dẫn Pipeline](docs/PIPELINE_GUIDE.vi.md) · [Linh kiện & Đấu nối](docs/HARDWARE_BOM.vi.md)
 
