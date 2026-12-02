@@ -1,135 +1,105 @@
 <div align="center">
 
-# KHKT27 (KHKT Quốc gia 2027 - Hướng tới Regeneron ISEF): Hệ thống TinyML Computer Vision Phân loại Nông sản trên ESP32-S3
+# KHKT27: YOLOv8n INT8 Không Cloud trên ESP32-S3
 
-**Tên đề tài:** Nghiên cứu và chế tạo hệ thống AI thị giác biên (Edge-AI / TinyML Computer Vision) chạy trực tiếp mô hình **YOLOv8n INT8** trên vi điều khiển **ESP32-S3** tự động phân loại độ chín và phát hiện bệnh hại nông sản — Dự án tham dự **Khoa học Kỹ thuật Quốc gia 2027 (ViSEF 2027)** hướng tới **Regeneron ISEF**.
+**Hệ thống TinyML Phân loại Độ chín & Bệnh hại Nông sản tại Biên** · *ViSEF 2027 → Regeneron ISEF*
 
-[English](README.md) | **Tiếng Việt** | [Trang giới thiệu (GitHub Pages)](https://im-xray.github.io/KHKT27/) | [Trích dẫn (CITATION.cff)](CITATION.cff)
+[English](README.md) · **Tiếng Việt** · [Trang giới thiệu](https://im-xray.github.io/KHKT27/) · [Hướng dẫn Pipeline](docs/PIPELINE_GUIDE.vi.md) · [Linh kiện & Đấu nối](docs/HARDWARE_BOM.vi.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Hardware: ESP32-S3](https://img.shields.io/badge/Hardware-ESP32--S3%20OPI%20PSRAM-green.svg)](docs/HARDWARE_BOM.vi.md)
-[![Model: YOLOv8n INT8](https://img.shields.io/badge/Model-YOLOv8n%20INT8%20TFLite-orange.svg)](models/yolov8n_agri_192_int8.tflite)
-[![Build: PlatformIO](https://img.shields.io/badge/Firmware-PlatformIO-purple.svg)](firmware/platformio.ini)
+[![MCU: ESP32-S3](https://img.shields.io/badge/MCU-ESP32--S3%208MB%20OPI%20PSRAM-10b981.svg)](docs/HARDWARE_BOM.vi.md)
+[![Model: YOLOv8n INT8](https://img.shields.io/badge/Model-YOLOv8n%20INT8%20(3.20%20MiB)-f59e0b.svg)](models/yolov8n_agri_192_int8.tflite)
+[![Build: PlatformIO](https://img.shields.io/badge/Firmware-PlatformIO%20ESP--NN-6366f1.svg)](firmware/platformio.ini)
+
+<br/>
+
+<img src="docs/assets/demo_sorter.gif" alt="Demo Mô phỏng Phân loại YOLOv8n INT8 KHKT27" width="760"/>
+
+*Suy luận thực tế từ mô hình INT8 TFLite (`33.8 ms` / `29.6 FPS` trên CPU PC) điều khiển bộ gạt servo 3 luồng.*
 
 </div>
 
 ---
 
-## 1. Giới thiệu & Mục tiêu Nghiên cứu (ViSEF 2027 → Regeneron ISEF)
+## Tổng quan (Overview)
 
-Trong khâu thu hoạch và sơ chế nông sản quy mô nhỏ và vừa, việc phân loại thủ công tốn nhiều nhân công và dễ sai sót do cảm tính. **KHKT27** (`Im-xRay/KHKT27`) xây dựng một hệ thống **xử lý hoàn toàn tại biên (Zero-Cloud Edge AI / TinyML Computer Vision)** không cần máy tính chủ, Raspberry Pi hay kết nối Internet khi vận hành:
+**KHKT27** chạy trực tiếp mô hình phát hiện vật thể **YOLOv8n INT8 (`192×192` RGB, 15 lớp)** trên vi điều khiển **ESP32-S3** — **không cần máy tính chủ, Raspberry Pi hay Internet** khi vận hành:
 
-- **Nhận diện 15 lớp nông sản & bệnh hại (`192×192` RGB):** Phát hiện độ chín của 6 loại quả nhiệt đới (xoài, thanh long, sầu riêng, cà chua, ổi, chuối) và 4 bệnh hại phổ biến từ camera `OV2640` bằng `YOLOv8n`.
-- **Lượng tử hóa toàn phần INT8 (`TFLITE_BUILTINS_INT8`):** Thu gọn mô hình từ `6.17 MiB` (`6,464,547` bytes `.pt`) xuống `3.20 MiB` (`3,356,200` bytes `.tflite`), nhúng trực tiếp thành mảng C++ trong `firmware/include/model_data.h`.
-- **Tối ưu TFLite Micro & OPI PSRAM trên ESP32-S3:** Cấp phát `TensorArena` dung lượng `2560 KB` (`2,621,440` bytes) trong 8 MB OPI PSRAM bằng `heap_caps_malloc(..., MALLOC_CAP_SPIRAM)`, cấu hình `qio_opi`, bật tăng tốc phần cứng `-DESP_NN` (SIMD) và rút gọn xuống `MicroMutableOpResolver<12>`.
-- **Giải mã Tensor & Servo 3 luồng trên chip:** Thực thi Non-Maximum Suppression (NMS) trực tiếp trên ESP32-S3 và điều khiển cơ cấu gạt 3 luồng: **Chưa chín (45°)**, **Chín đạt chuẩn (90°)** và **Nhiễm bệnh (135°)**.
+- **Thu ảnh:** Camera `OV2640` chụp QVGA (`320×240`) RGB565 và resize về `192×192` RGB888 trong PSRAM.
+- **Suy luận tại biên:** TensorFlow Lite Micro chạy đồ thị INT8 `3.20 MiB` với tăng tốc `-DESP_NN` SIMD và thuật toán Greedy NMS trên chip.
+- **Điều hướng 3 luồng:** Điều khiển Servo PWM 50 Hz (`GPIO 2`) phân vào **Chưa chín (`45°`)**, **Chín chuẩn (`90°`)** hoặc **Nhiễm bệnh (`135°`)**.
+
+<p align="center">
+  <img src="docs/assets/architecture.png" alt="Kiến trúc Hệ thống Edge-AI KHKT27" width="840"/>
+</p>
 
 ---
 
-## 2. Kiến trúc Hệ thống
+## Thông số Mô hình, Kích thước & RAM
 
-```
-┌──────────────────────────┐     ┌──────────────────────────┐     ┌──────────────────────────┐
-│  Pipeline Dữ liệu (PC)   │ ──► │  Huấn luyện & Lượng tử   │ ──► │   Firmware ESP32-S3      │
-│  - agrisort collect      │     │  - agrisort train        │     │  - camera_driver.h       │
-│  - agrisort clean        │     │  - agrisort export       │     │  - yolo_detector.h       │
-│  - agrisort label (Otsu) │     │  - agrisort header       │     │  - sorting_rules.h       │
-└──────────────────────────┘     └──────────────────────────┘     └──────────────────────────┘
-                                                                               │
-                                                                               ▼
-                                                                  Servo gạt 3 luồng (45/90/135°)
-```
+| Thành phần | Thông số thực tế | Ghi chú kỹ thuật |
+|---|---|---|
+| **Mô hình** | `YOLOv8n` (`192×192×3` RGB, 15 lớp) | `3.14M` tham số · `0.79 GFLOPs` (giảm `11.0×` tính toán so với `640×640`) |
+| **Nén INT8** | `6.17 MiB` `.pt` → **`3.20 MiB` INT8 `.tflite`** | **Giảm `48.1%` dung lượng** (`3,356,200 B`) · `325` tensor INT8 + `88` INT32 (`257` ops) |
+| **OPI PSRAM** | **`2.90 MiB` / `8.00 MiB` (`36.2%` sử dụng)** | `2.50 MiB` Tensor Arena + `0.29 MiB` double FB QVGA + `0.11 MiB` RGB888 |
+| **SRAM nội bộ** | Giữ trống `512 KB` cho hệ thống | Dành cho Camera DMA, FreeRTOS, PWM Servo & Serial |
+| **Vi điều khiển** | `ESP32-S3` (`240 MHz`, `qio_opi`, `-DESP_NN`) | Nhúng mảng C [`model_data.h`](firmware/include/model_data.h) trong Flash · PlatformIO C++ |
 
-### Điểm nổi bật về Kỹ thuật (Chuẩn phản biện KHKT / ISEF)
-- **Cấu hình YAML thống nhất ([`configs/classes.yaml`](configs/classes.yaml)):** Tập trung toàn bộ 15 lớp, luật gán luồng servo và từ khóa thu thập ảnh tại một nơi duy nhất.
-- **Chống rò rỉ dữ liệu ([`labeler.py`](src/agrisort/data/labeler.py)):** Chia tập `train`/`val` trên ảnh gốc *trước khi* thực hiện tăng cường dữ liệu 4× kết hợp khởi tạo nhãn Otsu thresholding, đảm bảo chỉ số đánh giá phản ánh đúng khả năng tổng quát hóa.
-- **Hiệu chuẩn INT8 toàn phần ([`tflite_int8.py`](src/agrisort/export/tflite_int8.py)):** Ép cứng cả `inference_input_type` và `inference_output_type` về `tf.int8` thông qua tập hiệu chuẩn `representative_dataset`.
-- **Firmware C++ tách lớp ([`firmware/`](firmware/)):** Tách riêng driver camera OV2640 ([`camera_driver.h`](firmware/include/camera_driver.h)), bộ suy luận TFLite Micro trong PSRAM + tự nhận diện layout `[1, 4+C, N]`/`[1, N, 4+C]` + NMS ([`yolo_detector.h`](firmware/include/yolo_detector.h)), chân GPIO ([`board_pins.h`](firmware/include/board_pins.h)) và quy tắc phân loại ([`sorting_rules.h`](firmware/include/sorting_rules.h)).
+<details>
+<summary><strong>15 Lớp Phân loại & Luật Điều hướng Servo</strong></summary>
+
+| Luồng phân loại | Góc Servo | Danh sách lớp (`configs/classes.yaml`) |
+|---|---|---|
+| **Chưa chín** (`unripe`) | **45°** | `mango_unripe`, `dragonfruit_unripe`, `tomato_unripe`, `guava_unripe`, `banana_unripe` |
+| **Chín chuẩn** (`ripe`) | **90°** | `mango_ripe`, `dragonfruit_ripe`, `durian_ripe`, `tomato_ripe`, `guava_ripe`, `banana_ripe` |
+| **Nhiễm bệnh** (`diseased`) | **135°** | `disease_anthracnose`, `disease_algal_spot`, `disease_pink_fungus`, `disease_powdery_mildew` |
+
+</details>
+
+---
+
+## Hiệu năng & Kết quả Đo đạc (Performance)
+
+| Hạng mục đo | Kết quả ghi nhận | Phạm vi & Môi trường |
+|---|---|---|
+| **Checkpoint Huấn luyện** | **`39.5%` mAP@50** · `27.0%` mAP@50-95 · `56.1%` Recall | Epoch tốt nhất 27/47 (`yolov8n_agri_192.pt`, tập sơ bộ gán nhãn Otsu) |
+| **Tập mẫu Val (`30` ảnh)** | **`66.1%` mAP@50** · `45.6%` mAP@50-95 · `70.9%` Recall | `data/sample_yolo/images/val` (PyTorch FP32, `192×192`) |
+| **Độ chính xác gạt 3 luồng** | **80.0% FP32** (`16/20`) · **86.7% INT8** (`13/15`) | Tỉ lệ chọn đúng luồng (`conf ≥ 0.35`); **trùng khớp `100%` (`14/14`)** giữa FP32 & INT8 |
+| **Tốc độ CPU PC** | **PyTorch:** `100.0 ms` (`10.0 FPS`) → **INT8 1T:** **`33.8 ms` (`29.6 FPS`)** · **4T:** **`25.5 ms` (`39.2 FPS`)** | `Intel Core i3-4030U @ 1.90 GHz` (`ai-edge-litert` XNNPACK, trung vị steady-state) |
+| **Độ trễ ESP32-S3 thật** | **Đang chờ đo HIL** (`out_ms`, `arena_used_bytes`) | Đã gắn timer Serial trong [`main.cpp`](firmware/src/main.cpp) phục vụ ViSEF 2027 |
+
+<p align="center">
+  <img src="docs/assets/performance_charts.png" alt="Biểu đồ Hội tụ Huấn luyện, Nén Mô hình, Bộ nhớ và Tốc độ" width="840"/>
+</p>
+
+---
+
+## Ảnh Kết quả Nhận diện Thực tế
+
+So sánh khung dự đoán của **INT8 TFLite** (viền liền vàng/xanh, `conf ≥ 0.35`) và **PyTorch FP32** (viền đứt xanh dương) trên ảnh nông sản thực tế trong `data/sample_yolo/`:
+
+<p align="center">
+  <img src="docs/assets/detections_grid.png" alt="Kết quả Nhận diện Thực tế PyTorch FP32 vs INT8 TFLite" width="840"/>
+</p>
 
 > [!NOTE]
-> **Trạng thái phát triển:** Hệ thống đã hoàn thiện pipeline phần mềm, mô hình lượng tử hóa INT8 và firmware PlatformIO; quá trình đo đạc thực nghiệm trên phần cứng thật (`out_ms`, `arena_used_bytes` và đối chiếu độ chính xác FP32 vs INT8) đang được triển khai phục vụ hồ sơ ViSEF 2027.
+> Trọng số hiện tại (`yolov8n_agri_192.pt`) là bản nền sơ bộ huấn luyện bằng nhãn tự động Otsu (`47` epoch trên CPU). Nhóm đang làm sạch dữ liệu chuẩn hóa và đo đạc thực nghiệm trên phần cứng ESP32-S3 thật (`out_ms`) cho hồ sơ ViSEF 2027.
 
 ---
 
-## 3. Bộ 15 Lớp Phân loại & Quy tắc Điều hướng Servo
-
-| Nhóm ID | Phân loại chi tiết | Luồng phân loại | Góc Servo |
-|---|---|---|---|
-| `0, 2, 5, 11, 13` | `mango_unripe`, `dragonfruit_unripe`, `tomato_unripe`, `guava_unripe`, `banana_unripe` | Chưa chín (`unripe`) | **45°** |
-| `1, 3, 4, 6, 12, 14` | `mango_ripe`, `dragonfruit_ripe`, `durian_ripe`, `tomato_ripe`, `guava_ripe`, `banana_ripe` | Chín chuẩn (`ripe`) | **90°** |
-| `7–10` | `disease_anthracnose`, `disease_algal_spot`, `disease_pink_fungus`, `disease_powdery_mildew` | Bệnh hại (`diseased`) | **135°** |
-
----
-
-## 4. Quy trình Thực hiện trên 1 Máy tính (PC)
-
-Toàn bộ các bước từ thu thập ảnh, tiền xử lý, huấn luyện đến nạp firmware đều chạy thống nhất trên một máy tính thông thường.
-
-### Bước 1: Cài đặt môi trường Python
+## Chạy nhanh (Quick Start)
 
 ```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
-
+# 1. Cài đặt và chạy đánh giá / mô phỏng trực quan trên tập mẫu có sẵn
 pip install -e .
-pip install -r requirements-train.txt
-```
-
-### Bước 2: Thu thập, làm sạch & tạo dữ liệu YOLO
-
-```bash
-# 1. Thu thập ảnh thô theo 15 lớp trong configs/classes.yaml
-python -m agrisort collect --out data/raw --engine bing
-
-# 2. Lọc ảnh lỗi, chuẩn hóa RGB JPEG và khử trùng lặp
-python -m agrisort clean --raw-dir data/raw
-
-# 3. Chia train/val, tự động gán nhãn Otsu và tăng cường dữ liệu 4x
-python -m agrisort label --raw-dir data/raw --out-dir data/processed
-```
-
-### Bước 3: Huấn luyện & Xuất mô hình INT8 cho ESP32-S3
-
-```bash
-# Huấn luyện YOLOv8n (tự chọn GPU nếu có, hoặc chạy CPU)
-python -m agrisort train --data data/processed/dataset.yaml --epochs 80 --device auto
-
-# Lượng tử hóa sang INT8 TFLite và sinh lại firmware/include/model_data.h
-python -m agrisort export \
-  --weights runs/yolov8n_agri_192/weights/best.pt \
-  --data data/processed/dataset.yaml \
-  --out-tflite models/yolov8n_agri_192_int8.tflite \
-  --out-header firmware/include/model_data.h
-```
-
-### Bước 4: Kiểm thử & Mô phỏng nhanh trên PC (tùy chọn)
-
-*(Repo đã kèm sẵn bộ dữ liệu mẫu `data/sample_yolo/` và mô hình huấn luyện sẵn trong `models/` để test ngay.)*
-
-```bash
-# Kiểm thử độ chính xác & tốc độ suy luận TFLite INT8
-python -m agrisort eval-tflite \
-  --model models/yolov8n_agri_192_int8.tflite \
-  --images data/sample_yolo/images/val \
-  --out outputs/tflite_eval
-
-# Chạy mô phỏng trực quan trên tập ảnh mẫu hoặc Webcam
+python -m agrisort eval-tflite --model models/yolov8n_agri_192_int8.tflite --images data/sample_yolo/images/val
 python -m agrisort simulate --weights models/yolov8n_agri_192.pt
-python -m agrisort simulate --weights models/yolov8n_agri_192.pt --webcam
+
+# 2. Biên dịch & nạp Firmware ESP32-S3 (PlatformIO)
+cd firmware && pio run --target upload && pio device monitor
 ```
 
-### Bước 5: Biên dịch & Nạp Firmware lên ESP32-S3 (PlatformIO)
-
-```bash
-cd firmware
-pio run --target upload
-pio device monitor
-```
-
----
-
-## 5. Tài liệu Mở rộng & Bản quyền
-
-- [Hướng dẫn Pipeline chi tiết](docs/PIPELINE_GUIDE.vi.md) · [Danh mục Linh kiện & Sơ đồ đấu nối](docs/HARDWARE_BOM.vi.md)
-- [English README](README.md) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE) · [Thông tin Bản quyền Bên thứ ba](THIRD_PARTY_NOTICES.md)
+Xem chi tiết toàn bộ quy trình CLI (`collect` → `clean` → `label` → `train` → `export` → `header`) và sơ đồ mạch:
+- **Tiếng Việt:** [Hướng dẫn Pipeline](docs/PIPELINE_GUIDE.vi.md) · [Linh kiện & Đấu nối](docs/HARDWARE_BOM.vi.md)
+- **English:** [English README](README.md) · [Pipeline Guide](docs/PIPELINE_GUIDE.md) · [Hardware BOM](docs/HARDWARE_BOM.md)
+- **Bản quyền & Trích dẫn:** [CITATION.cff](CITATION.cff) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE) · [Third-Party Notices](THIRD_PARTY_NOTICES.md)

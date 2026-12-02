@@ -1,169 +1,105 @@
 <div align="center">
 
-# KHKT27: TinyML Computer Vision on ESP32-S3 with YOLOv8n INT8
+# KHKT27: Zero-Cloud YOLOv8n INT8 on ESP32-S3
 
-**Zero-Cloud Edge-AI Agricultural Produce Ripeness & Disease Sorting System**  
-*Built for Vietnam National Science & Engineering Fair 2027 (**ViSEF 2027**) — Targeting **Regeneron ISEF***
+**Edge-AI Agricultural Ripeness & Disease Sorting System** · *ViSEF 2027 → Regeneron ISEF*
 
-**English** | [Tiếng Việt](README.vi.md) | [Project Site (GitHub Pages)](https://im-xray.github.io/KHKT27/) | [Cite (CITATION.cff)](CITATION.cff)
+[**English**](README.md) · [Tiếng Việt](README.vi.md) · [Live Project Site](https://im-xray.github.io/KHKT27/) · [Pipeline Guide](docs/PIPELINE_GUIDE.md) · [Hardware BOM](docs/HARDWARE_BOM.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Hardware: ESP32-S3](https://img.shields.io/badge/Hardware-ESP32--S3%20OPI%20PSRAM-green.svg)](docs/HARDWARE_BOM.md)
-[![Model: YOLOv8n INT8](https://img.shields.io/badge/Model-YOLOv8n%20INT8%20TFLite-orange.svg)](models/yolov8n_agri_192_int8.tflite)
-[![Build: PlatformIO](https://img.shields.io/badge/Firmware-PlatformIO-purple.svg)](firmware/platformio.ini)
+[![MCU: ESP32-S3](https://img.shields.io/badge/MCU-ESP32--S3%208MB%20OPI%20PSRAM-10b981.svg)](docs/HARDWARE_BOM.md)
+[![Model: YOLOv8n INT8](https://img.shields.io/badge/Model-YOLOv8n%20INT8%20(3.20%20MiB)-f59e0b.svg)](models/yolov8n_agri_192_int8.tflite)
+[![Build: PlatformIO](https://img.shields.io/badge/Firmware-PlatformIO%20ESP--NN-6366f1.svg)](firmware/platformio.ini)
+
+<br/>
+
+<img src="docs/assets/demo_sorter.gif" alt="KHKT27 YOLOv8n INT8 Sorter Live Simulation Demo" width="760"/>
+
+*Live INT8 TFLite inference (`33.8 ms` / `29.6 FPS` on PC CPU) driving the 3-bin servo sorting controller on real produce images.*
 
 </div>
 
 ---
 
-## 1. Overview & Engineering Goal
+## Overview
 
-Manual post-harvest sorting is labor-intensive and inconsistent. **KHKT27** (`Im-xRay/KHKT27`) is an open-source **TinyML computer vision** research project (Vietnam Science & Engineering Fair — **ViSEF 2027**, aiming for **Regeneron ISEF** in Embedded Systems / Robotics & Intelligent Machines) that executes full-integer **INT8 quantized YOLOv8n (`192×192` RGB)** natively on an **ESP32-S3** microcontroller with zero cloud or host PC dependency during operation:
+**KHKT27** runs a 15-class **full-integer INT8 YOLOv8n (`192×192` RGB)** object detector directly on an **ESP32-S3** microcontroller—with **zero cloud, PC, or Raspberry Pi dependency** at runtime:
 
-- **15-Class Edge Object Detection (`192×192` RGB):** Identifies ripeness stages across 6 tropical fruits (mango, dragon fruit, durian, tomato, guava, banana) and 4 common plant diseases using `YOLOv8n`.
-- **Full-Integer INT8 Quantization (`TFLITE_BUILTINS_INT8`):** Compresses the trained PyTorch checkpoint (`6.17 MiB` / `6,464,547` bytes) to a `3.20 MiB` (`3,356,200` bytes) TensorFlow Lite flatbuffer (`models/yolov8n_agri_192_int8.tflite`) compiled into `firmware/include/model_data.h`.
-- **ESP32-S3 OPI PSRAM & ESP-NN Execution:** Allocates a `2560 KB` (`2,621,440` bytes) tensor arena directly in 8 MB Octal SPI (OPI) PSRAM via `heap_caps_malloc(..., MALLOC_CAP_SPIRAM)` with `qio_opi`, `-DESP_NN` SIMD acceleration, and a pruned `MicroMutableOpResolver<12>`.
-- **3-Bin Servo Actuation:** Runs on-device Greedy IoU Non-Maximum Suppression (NMS) and routes produce automatically into **Unripe (45°)**, **Ripe (90°)**, and **Diseased (135°)** chutes.
+- **Capture:** `OV2640` acquires QVGA (`320×240`) RGB565 frames and resizes to `192×192` RGB888 in PSRAM.
+- **Detect:** TensorFlow Lite Micro executes the `3.20 MiB` INT8 graph with `-DESP_NN` SIMD acceleration and on-device Greedy NMS.
+- **Actuate:** Drives a 50 Hz PWM servo (`GPIO 2`) into **Unripe (`45°`)**, **Ripe (`90°`)**, or **Diseased (`135°`)** chutes.
+
+<p align="center">
+  <img src="docs/assets/architecture.png" alt="KHKT27 Edge-AI System Architecture" width="840"/>
+</p>
 
 ---
 
-## 2. System Architecture & Engineering Highlights
+## Model, Size & RAM Specs
 
-```
-+---------------------------+     +---------------------------+     +---------------------------+
-|   Data Pipeline (PC)      | --> |  Training & Quantization  | --> |    ESP32-S3 Firmware      |
-|  - agrisort collect       |     |  - agrisort train         |     |  - camera_driver.h        |
-|  - agrisort clean         |     |  - agrisort export        |     |  - yolo_detector.h        |
-|  - agrisort label (Otsu)  |     |  - agrisort header        |     |  - sorting_rules.h        |
-+---------------------------+     +---------------------------+     +---------------------------+
-                                                                                  |
-                                                                                  v
-                                                                   Servo Sorting Chute (45/90/135°)
-```
+| Component | Specification | Notes |
+|---|---|---|
+| **Detector** | `YOLOv8n` (`192×192×3` RGB, 15 classes) | `3.14M` params · `0.79 GFLOPs` (`11.0×` less compute vs `640×640`) |
+| **Model Compression** | `6.17 MiB` `.pt` → **`3.20 MiB` INT8 `.tflite`** | **`-48.1%` size** (`3,356,200 B`) · `325` INT8 + `88` INT32 tensors (`257` ops) |
+| **OPI PSRAM Budget** | **`2.90 MiB` / `8.00 MiB` (`36.2%` used)** | `2.50 MiB` Tensor Arena + `0.29 MiB` QVGA double FB + `0.11 MiB` RGB888 |
+| **Internal SRAM** | `512 KB` preserved for system stack | Camera DMA, FreeRTOS, servo PWM & Serial remain in SRAM |
+| **MCU & Firmware** | `ESP32-S3` (`240 MHz`, `qio_opi`, `-DESP_NN`) | Embedded Flash C-array [`model_data.h`](firmware/include/model_data.h) · PlatformIO C++ |
 
-### Key Technical Innovations
-- **Single-Source YAML Configuration ([`configs/classes.yaml`](configs/classes.yaml)):** Centralizes all 15 classes, sorting bins, servo angles, and data-collection queries.
-- **Leakage-Free Dataset Split ([`labeler.py`](src/agrisort/data/labeler.py)):** Splits raw images into `train`/`val` *before* 4× data augmentation, with bounding boxes bootstrapped via Otsu thresholding so validation metrics reflect real generalization.
-- **Representative Dataset INT8 Calibration ([`tflite_int8.py`](src/agrisort/export/tflite_int8.py)):** Forces both `inference_input_type` and `inference_output_type` to `tf.int8` using `[0, 1]` normalized RGB calibration frames.
-- **Modular C++ Firmware & Pruned TFLite Micro ([`firmware/`](firmware/)):** Separates OV2640 RGB888 capture ([`camera_driver.h`](firmware/include/camera_driver.h)), `MALLOC_CAP_SPIRAM` tensor arena + `MicroMutableOpResolver<12>` + layout-agnostic `[1, 4+C, N]` / `[1, N, 4+C]` INT8 output decoding & on-device NMS ([`yolo_detector.h`](firmware/include/yolo_detector.h)), GPIO pin mapping ([`board_pins.h`](firmware/include/board_pins.h)), and servo actuation ([`sorting_rules.h`](firmware/include/sorting_rules.h)).
+<details>
+<summary><strong>15-Class Taxonomy & 3-Bin Servo Routing Rules</strong></summary>
+
+| Chute Bin | Servo Angle | Classes (`configs/classes.yaml`) |
+|---|---|---|
+| **Unripe** (`unripe`) | **45°** | `mango_unripe`, `dragonfruit_unripe`, `tomato_unripe`, `guava_unripe`, `banana_unripe` |
+| **Ripe** (`ripe`) | **90°** | `mango_ripe`, `dragonfruit_ripe`, `durian_ripe`, `tomato_ripe`, `guava_ripe`, `banana_ripe` |
+| **Diseased** (`diseased`) | **135°** | `disease_anthracnose`, `disease_algal_spot`, `disease_pink_fungus`, `disease_powdery_mildew` |
+
+</details>
+
+---
+
+## Performance & Benchmarks
+
+| Benchmark | Measured Result | Scope & Environment |
+|---|---|---|
+| **Training Checkpoint** | **`39.5%` mAP@50** · `27.0%` mAP@50-95 · `56.1%` Recall | Best Epoch 27/47 (`yolov8n_agri_192.pt`, preliminary Otsu auto-labeled set) |
+| **Sample Val (`30` imgs)** | **`66.1%` mAP@50** · `45.6%` mAP@50-95 · `70.9%` Recall | `data/sample_yolo/images/val` (PyTorch FP32, `192×192`) |
+| **3-Bin Chute Routing** | **80.0% FP32** (`16/20`) · **86.7% INT8** (`13/15`) | Top-1 bin accuracy on detected val frames (`conf ≥ 0.35`); **`100%` (`14/14`) FP32–INT8 agreement** |
+| **PC CPU Throughput** | **PyTorch:** `100.0 ms` (`10.0 FPS`) → **INT8 1T:** **`33.8 ms` (`29.6 FPS`)** · **4T:** **`25.5 ms` (`39.2 FPS`)** | `Intel Core i3-4030U @ 1.90 GHz` (`ai-edge-litert` XNNPACK, steady-state median) |
+| **ESP32-S3 HIL Latency** | **Pending hardware capture** (`out_ms`, `arena_used_bytes`) | Serial benchmark instrumented in [`main.cpp`](firmware/src/main.cpp) for ViSEF 2027 |
+
+<p align="center">
+  <img src="docs/assets/performance_charts.png" alt="Training Convergence, Model Compression, Memory Budget and Throughput Charts" width="840"/>
+</p>
+
+---
+
+## Visual Detection Showcase
+
+Side-by-side bounding boxes from **INT8 TFLite** (solid amber/green, `conf ≥ 0.35`) and **PyTorch FP32** (dashed cyan) on real produce images in `data/sample_yolo/`:
+
+<p align="center">
+  <img src="docs/assets/detections_grid.png" alt="Verified PyTorch FP32 vs INT8 TFLite Detections on Real Produce" width="840"/>
+</p>
 
 > [!NOTE]
-> **Development Status:** Software pipeline, INT8 model quantization, and PlatformIO C++ firmware are implemented; hardware-in-the-loop latency (`out_ms`), PSRAM `arena_used_bytes`, and FP32-vs-INT8 validation ablation benchmarks are currently under active testing for ViSEF 2027.
+> The current weights (`yolov8n_agri_192.pt`) are an initial baseline trained on web-crawled Otsu auto-labels (`47` CPU epochs). Curated dataset re-annotation and ESP32-S3 hardware-in-the-loop timing (`out_ms`) are actively underway for ViSEF 2027.
 
 ---
 
-## 3. Class Taxonomy & Sorting Rules
-
-| Class IDs | Classes | Chute Bin | Servo Angle |
-|---|---|---|---|
-| `0, 2, 5, 11, 13` | `mango_unripe`, `dragonfruit_unripe`, `tomato_unripe`, `guava_unripe`, `banana_unripe` | `unripe` | **45°** |
-| `1, 3, 4, 6, 12, 14` | `mango_ripe`, `dragonfruit_ripe`, `durian_ripe`, `tomato_ripe`, `guava_ripe`, `banana_ripe` | `ripe` | **90°** |
-| `7–10` | `disease_anthracnose`, `disease_algal_spot`, `disease_pink_fungus`, `disease_powdery_mildew` | `diseased` | **135°** |
-
----
-
-## 4. Repository Structure
-
-```
-KHKT-PhanLoaiNongSan-ESP32S3/
-├── configs/
-│   ├── classes.yaml               # 15-class taxonomy, bins, servo angles & search queries
-│   └── train.yaml                 # Training & INT8 calibration defaults
-├── data/
-│   └── sample_yolo/               # Ready-to-run sample dataset (75 train / 30 val)
-├── docs/
-│   ├── HARDWARE_BOM.md            # Hardware BOM, GPIO pinout & wiring (English)
-│   ├── HARDWARE_BOM.vi.md         # Hardware BOM & wiring (Tiếng Việt)
-│   ├── PIPELINE_GUIDE.md          # End-to-end CLI reference (English)
-│   └── PIPELINE_GUIDE.vi.md       # End-to-end CLI reference (Tiếng Việt)
-├── firmware/
-│   ├── platformio.ini             # PlatformIO config (ESP32-S3 OPI PSRAM)
-│   ├── include/                   # board_pins.h, camera_driver.h, sorting_rules.h, yolo_detector.h, model_data.h
-│   └── src/main.cpp               # Capture -> Detect -> Actuate loop
-├── models/
-│   ├── yolov8n_agri_192.pt        # Pretrained YOLOv8n PyTorch checkpoint
-│   └── yolov8n_agri_192_int8.tflite
-├── src/agrisort/                  # Modular Python package & unified CLI
-├── CONTRIBUTING.md
-├── LICENSE
-├── THIRD_PARTY_NOTICES.md
-├── pyproject.toml
-├── requirements.txt
-└── requirements-train.txt
-```
-
----
-
-## 5. End-to-End Workflow on a Single PC
-
-All stages—from image collection and training to firmware flashing—run through one unified environment on a standard PC.
-
-### Step 1: Install Python Environment
+## Quick Start
 
 ```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
-
+# 1. Install package & run offline evaluation / visual simulator on included sample data
 pip install -e .
-pip install -r requirements-train.txt
-```
-
-### Step 2: Collect, Clean & Build YOLO Dataset
-
-```bash
-# 1. Collect raw images for all 15 classes defined in configs/classes.yaml
-python -m agrisort collect --out data/raw --engine bing
-
-# 2. Remove corrupt/small files, normalize to RGB JPEG, and deduplicate
-python -m agrisort clean --raw-dir data/raw
-
-# 3. Split train/val, estimate bounding boxes via Otsu, and apply 4x augmentation
-python -m agrisort label --raw-dir data/raw --out-dir data/processed
-```
-
-### Step 3: Train YOLOv8n & Export INT8 TFLite + C++ Header
-
-```bash
-# Train YOLOv8n (automatically uses GPU if available, otherwise CPU)
-python -m agrisort train --data data/processed/dataset.yaml --epochs 80 --device auto
-
-# Quantize to full INT8 TFLite and regenerate firmware/include/model_data.h
-python -m agrisort export \
-  --weights runs/yolov8n_agri_192/weights/best.pt \
-  --data data/processed/dataset.yaml \
-  --out-tflite models/yolov8n_agri_192_int8.tflite \
-  --out-header firmware/include/model_data.h
-```
-
-### Step 4: Quick Evaluation & Visual Simulation (Optional)
-
-*(A balanced 15-class sample dataset `data/sample_yolo/` and pretrained models in `models/` are included for immediate testing.)*
-
-```bash
-# Evaluate INT8 TFLite accuracy & PC latency
-python -m agrisort eval-tflite \
-  --model models/yolov8n_agri_192_int8.tflite \
-  --images data/sample_yolo/images/val \
-  --out outputs/tflite_eval
-
-# Run visual conveyor/servo simulator (batch images or live webcam)
+python -m agrisort eval-tflite --model models/yolov8n_agri_192_int8.tflite --images data/sample_yolo/images/val
 python -m agrisort simulate --weights models/yolov8n_agri_192.pt
-python -m agrisort simulate --weights models/yolov8n_agri_192.pt --webcam
+
+# 2. Build & flash ESP32-S3 firmware (PlatformIO)
+cd firmware && pio run --target upload && pio device monitor
 ```
 
-### Step 5: Build & Flash ESP32-S3 Firmware (PlatformIO)
-
-```bash
-cd firmware
-pio run --target upload
-pio device monitor
-```
-
----
-
-## 6. Documentation & Licensing
-
-- **English Guides:** [Pipeline Guide](docs/PIPELINE_GUIDE.md) · [Hardware BOM & Wiring](docs/HARDWARE_BOM.md)
-- **Tài liệu Tiếng Việt:** [README Tiếng Việt](README.vi.md) · [Hướng dẫn Pipeline](docs/PIPELINE_GUIDE.vi.md) · [Linh kiện & Đấu nối](docs/HARDWARE_BOM.vi.md)
-- **Contributing & Legal:** [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE) · [Third-Party Notices](THIRD_PARTY_NOTICES.md)
+Full CLI stages (`collect` → `clean` → `label` → `train` → `export` → `header`) and wiring diagrams:
+- **English:** [Pipeline Guide](docs/PIPELINE_GUIDE.md) · [Hardware BOM & Wiring](docs/HARDWARE_BOM.md)
+- **Tiếng Việt:** [README Tiếng Việt](README.vi.md) · [Hướng dẫn Pipeline](docs/PIPELINE_GUIDE.vi.md) · [Linh kiện & Đấu nối](docs/HARDWARE_BOM.vi.md)
+- **Legal & Citation:** [Citation](CITATION.cff) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE) · [Third-Party Notices](THIRD_PARTY_NOTICES.md)
