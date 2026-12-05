@@ -1,0 +1,265 @@
+# KHKT27 Automated Dataset Builder Configuration
+# Classes aligned 1:1 with configs/classes.yaml and data/sample_yolo/dataset.yaml (15 classes).
+
+crawler:
+  # Default photographic sources (bing via icrawler BingImageCrawler is supported if enabled)
+  sources:
+    - wikimedia
+    - openverse
+  max_num: 35
+  max_raw_per_class: 80
+  downloader_threads: 4
+  min_size: [300, 300]
+  file_idx_offset: auto
+  delay_sec: 0.6
+  negative_operators:
+    - "-vector"
+    - "-illustration"
+    - "-infographic"
+    - "-diagram"
+    - "-clipart"
+    - "-cartoon"
+
+sanity_filter:
+  min_width: 224
+  min_height: 224
+  phash_max_distance: 4
+  jpeg_quality: 95
+
+clip_filter:
+  model_name: ViT-H-14-378
+  pretrained: dfn5b
+  batch_size: 32
+  min_logit_scale: 50.0
+  softmax_prob_threshold: 0.55
+  cosine_similarity_threshold: 0.25
+
+paths:
+  raw_dir: output/raw
+  clean_dir: output/clean
+  trash_dir: output/trash
+
+default_negative_prompts:
+  - "sliced or cut fruit served on a plate, smoothie, juice, or prepared food dish"
+  - "an infographic, chart, diagram, book page, or poster with text overlay"
+  - "a vector illustration, cartoon drawing, clipart icon, or synthetic 3D graphic"
+
+classes:
+  - id: 0
+    name: mango_unripe
+    bin: unripe
+    queries:
+      - "green unripe mango on tree"
+      - "green mango fruit"
+      - "unripe mango"
+      - "raw green mango"
+    target_prompt: "a close-up photograph of whole unripe green mango fruit"
+    negative_prompts:
+      - "a ripe yellow or orange sweet mango fruit"
+      - "close-up of green tree leaves or flowers with no fruit"
+
+  - id: 1
+    name: mango_ripe
+    bin: ripe
+    queries:
+      - "ripe yellow mango fruit"
+      - "ripe mango on tree"
+      - "Mangifera indica fruit"
+      - "fresh yellow mangoes"
+    target_prompt: "a close-up photograph of whole ripe yellow or golden-red mango fruit"
+    negative_prompts:
+      - "an unripe green mango fruit"
+      - "close-up of green tree leaves or flowers with no fruit"
+
+  - id: 2
+    name: dragonfruit_unripe
+    bin: unripe
+    sources: [wikimedia, inaturalist, openverse]
+    queries:
+      - "green dragon fruit"
+      - "unripe dragon fruit"
+      - "green pitaya fruit"
+      - "pitahaya verde"
+      - "Hylocereus undatus fruit"
+    taxon_queries:
+      - "Selenicereus undatus"
+      - "Hylocereus undatus"
+    target_prompt: "a close-up photograph of whole unripe green dragon fruit pitaya on a plant"
+    negative_prompts:
+      - "a ripe bright red or pink dragon fruit"
+      - "night-blooming cactus flower or stem with no fruit"
+
+  - id: 3
+    name: dragonfruit_ripe
+    bin: ripe
+    queries:
+      - "red dragon fruit"
+      - "ripe pitaya fruit"
+      - "dragon fruit harvest"
+      - "Hylocereus undatus fruit"
+    target_prompt: "a close-up photograph of whole ripe red or pink dragon fruit pitaya"
+    negative_prompts:
+      - "an unripe green dragon fruit"
+      - "cactus flower or stem with no ripe fruit"
+
+  - id: 4
+    name: durian_ripe
+    bin: ripe
+    queries:
+      - "durian fruit on tree"
+      - "whole durian fruit"
+      - "Durio zibethinus fruit"
+      - "fresh durian harvest"
+    target_prompt: "a close-up photograph of whole spiky durian fruit"
+    negative_prompts:
+      - "durian cake, durian ice cream, smoothie, or packaged snack"
+      - "tree flowers or empty leaves with no spiky durian fruit"
+
+  - id: 5
+    name: tomato_unripe
+    bin: unripe
+    queries:
+      - "green tomato"
+      - "unripe tomato"
+      - "green tomatoes on vine"
+      - "Solanum lycopersicum unripe"
+    target_prompt: "a close-up photograph of whole unripe green tomatoes on a plant or harvest surface"
+    negative_prompts:
+      - "ripe red or orange tomatoes"
+      - "tomato plant flowers or empty leaves with no green tomatoes"
+
+  - id: 6
+    name: tomato_ripe
+    bin: ripe
+    queries:
+      - "ripe red tomato"
+      - "red tomatoes harvest"
+      - "fresh red tomatoes on vine"
+      - "Solanum lycopersicum fruit"
+    target_prompt: "a close-up photograph of whole ripe red tomatoes"
+    negative_prompts:
+      - "unripe green tomatoes"
+      - "tomato plant flowers or empty leaves with no red tomatoes"
+
+  - id: 7
+    name: disease_anthracnose
+    bin: diseased
+    sources: [wikimedia, inaturalist, gbif, openverse]
+    queries:
+      - "anthracnose fruit disease"
+      - "anthracnose leaf spot"
+      - "mango anthracnose"
+      - "Colletotrichum"
+    taxon_queries:
+      - "Colletotrichum"
+      - "Colletotrichum gloeosporioides"
+    target_prompt: "a close-up photograph of a plant leaf or fruit infected with anthracnose dark sunken fungal lesions"
+    negative_prompts:
+      - "a healthy undamaged fresh fruit or clean green leaf"
+      - "a microscope slide, petri dish, or laboratory equipment"
+
+  - id: 8
+    name: disease_algal_spot
+    bin: diseased
+    sources: [wikimedia, inaturalist, gbif, openverse]
+    queries:
+      - "algal leaf spot"
+      - "Cephaleuros virescens"
+      - "Cephaleuros"
+      - "red rust leaf disease"
+    taxon_queries:
+      - "Cephaleuros virescens"
+      - "Cephaleuros"
+    target_prompt: "a close-up photograph of a plant leaf infected with algal leaf spot showing orange or rusty spots"
+    negative_prompts:
+      - "a healthy vibrant green plant leaf without spots"
+      - "a microscope slide, petri dish, or laboratory diagram"
+
+  - id: 9
+    name: disease_pink_fungus
+    bin: diseased
+    sources: [wikimedia, inaturalist, gbif, openverse]
+    queries:
+      - "Corticium salmonicolor"
+      - "Erythricium salmonicolor"
+      - "Phanerochaete salmonicolor"
+      - "pink disease fungus tree"
+      - "pink disease cacao coffee citrus"
+    taxon_queries:
+      - "Erythricium salmonicolor"
+      - "Corticium salmonicolor"
+      - "Phanerochaete salmonicolor"
+    target_prompt: "a close-up photograph of a tree branch, bark, or leaf infected with pink fungus crust disease"
+    negative_prompts:
+      - "a healthy tree branch, clean green leaves, or fresh fruit"
+      - "pink flowers, pink ornamental mushrooms, or synthetic graphics"
+
+  - id: 10
+    name: disease_powdery_mildew
+    bin: diseased
+    sources: [wikimedia, inaturalist, gbif, openverse]
+    queries:
+      - "powdery mildew leaf"
+      - "powdery mildew plant"
+      - "Erysiphe leaf"
+      - "Oidium leaf disease"
+    taxon_queries:
+      - "Erysiphe"
+      - "Podosphaera"
+    target_prompt: "a close-up photograph of a plant leaf covered with white powdery mildew fungal coating"
+    negative_prompts:
+      - "a healthy clean green plant leaf"
+      - "a microscope slide, petri dish, or snow"
+
+  - id: 11
+    name: guava_unripe
+    bin: unripe
+    queries:
+      - "green guava"
+      - "unripe guava"
+      - "Psidium guajava green"
+      - "green guava on tree"
+    target_prompt: "a close-up photograph of whole unripe green guava fruit"
+    negative_prompts:
+      - "ripe yellow or pink soft guava fruit"
+      - "guava tree flowers or empty leaves with no fruit"
+
+  - id: 12
+    name: guava_ripe
+    bin: ripe
+    queries:
+      - "ripe guava"
+      - "yellow guava fruit"
+      - "Psidium guajava fruit"
+      - "fresh guava harvest"
+    target_prompt: "a close-up photograph of whole ripe yellow-green or golden guava fruit"
+    negative_prompts:
+      - "guava tree flowers or empty leaves with no guava fruit"
+      - "a botanical illustration or cartoon"
+
+  - id: 13
+    name: banana_unripe
+    bin: unripe
+    queries:
+      - "green banana"
+      - "unripe bananas"
+      - "green bananas on tree"
+      - "raw green plantain banana"
+    target_prompt: "a close-up photograph of whole unripe green bananas on a plant or bunch"
+    negative_prompts:
+      - "ripe yellow bananas"
+      - "banana flower bud or empty leaves with no green bananas"
+
+  - id: 14
+    name: banana_ripe
+    bin: ripe
+    queries:
+      - "ripe yellow banana"
+      - "yellow bananas bunch"
+      - "fresh yellow banana fruit"
+      - "cavendish banana yellow"
+      - "Musa acuminata ripe"
+    target_prompt: "a close-up photograph of whole ripe yellow bananas with intact yellow skin"
+    negative_prompts:
+      - "unripe green bananas"
+      - "banana flower or empty tree trunk with no yellow bananas"

@@ -17,6 +17,7 @@ build/
 # Raw scraped / full datasets (sample dataset is tracked)
 data/raw/
 data/processed/
+dataset_builder/output/
 runs/
 outputs/
 *.zip
